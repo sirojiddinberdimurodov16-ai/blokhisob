@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Xom ashyo{% endblock %}
+{% block topbar_title %}Xom ashyo{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Xom ashyo
+        {% set low = materials|selectattr('low')|list %}
+        {% if low %}
+        <span class="badge badge-red" style="font-size:13px; margin-left:10px;">{{ low|length }} ta kam qoldi!</span>
+        {% endif %}
+    </h1>
+</div>
+
+<!-- Yangi material -->
+<div class="card">
+    <div class="card-title">Yangi material qo'shish</div>
+    <form method="POST" action="/xom-ashyo/qoshish">
+        <div class="form-row">
+            <div class="form-group">
+                <label>Nomi *</label>
+                <input type="text" name="name" placeholder="Sement, qum, g'isht..." required style="width:200px;">
+            </div>
+            <div class="form-group">
+                <label>O'lchov birligi</label>
+                <select name="unit" style="width:120px;">
+                    {% for u in units %}
+                    <option value="{{ u }}">{{ u }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Kam qolsa ogohlantirish chegarasi</label>
+                <input type="text" name="min_qty" placeholder="Masalan: 100" style="width:180px;">
+            </div>
+            <div class="form-group">
+                <label>&nbsp;</label>
+                <button type="submit" class="btn btn-primary">+ Qo'shish</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Kirim / chiqim -->
+{% if materials %}
+<div class="card">
+    <div class="card-title">Kirim yoki chiqim kiritish</div>
+    <form method="POST" action="/xom-ashyo/harakatlar">
+        <div class="form-row">
+            <div class="form-group">
+                <label>Material *</label>
+                <select name="material_id" style="width:200px;">
+                    {% for m in materials %}
+                    <option value="{{ m.id }}">{{ m.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Turi</label>
+                <select name="kind" style="width:160px;">
+                    <option value="in">Kirim (olindi)</option>
+                    <option value="out">Chiqim (ishlatildi)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Miqdor *</label>
+                <input type="text" name="qty" placeholder="Masalan: 50" required style="width:120px;">
+            </div>
+            <div class="form-group">
+                <label>Narx (faqat kirimda)</label>
+                <input type="text" name="price" placeholder="so'm" style="width:140px;">
+            </div>
+            <div class="form-group">
+                <label>Kimdan / izoh</label>
+                <input type="text" name="note" placeholder="Kimdan olindi..." style="width:200px;">
+            </div>
+            <div class="form-group">
+                <label>Sana</label>
+                <input type="date" name="move_date" id="move_date" style="width:150px;">
+            </div>
+            <div class="form-group">
+                <label>&nbsp;</label>
+                <button type="submit" class="btn btn-primary">Saqlash</button>
+            </div>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<!-- Materiallar ro'yxati -->
+{% if not materials %}
+<div class="card">
+    <p style="color:#94a3b8; text-align:center; padding:20px; font-size:14px;">Hozircha material yo'q. Yuqorida qo'shing.</p>
+</div>
+{% else %}
+{% for m in materials %}
+<div class="card" style="margin-bottom:16px;">
+    <div style="display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:10px;">
+        <div>
+            <span style="font-size:16px; font-weight:700; color:#0f172a;">{{ m.name }}</span>
+            {% if m.low %}
+            <span class="badge badge-red" style="margin-left:8px;">KAM QOLDI!</span>
+            {% endif %}
+        </div>
+        <form method="POST" action="/xom-ashyo/ochirish/{{ m.id }}"
+              onsubmit="return confirm('«{{ m.name }}» va barcha kirim-chiqimlar o\'chirilsinmi?')">
+            <button type="submit" class="btn btn-danger btn-sm">O'chirish</button>
+        </form>
+    </div>
+
+    <div style="display:flex; gap:20px; flex-wrap:wrap; margin-bottom:10px;">
+        <div style="font-size:14px; font-weight:600; color: {% if m.low %}#dc2626{% else %}#16a34a{% endif %};">
+            Qoldiq: {{ "{:,.2f}".format(m.stock).rstrip('0').rstrip('.') }} {{ m.unit }}
+        </div>
+        {% if m.min_qty > 0 %}
+        <div style="font-size:13px; color:#64748b;">
+            Ogohlantirish: {{ "{:,.0f}".format(m.min_qty) }} {{ m.unit }}
+        </div>
+        {% endif %}
+        {% if m.last_price > 0 %}
+        <div style="font-size:13px; color:#64748b;">
+            Oxirgi narx: {{ "{:,.0f}".format(m.last_price) }} so'm
+        </div>
+        {% endif %}
+    </div>
+
+    {% if m.moves %}
+    <div class="tbl-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Sana</th>
+                    <th>Turi</th>
+                    <th>Miqdor</th>
+                    <th>Narx</th>
+                    <th>Izoh</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for mv in m.moves %}
+                <tr>
+                    <td>{{ mv.move_date }}</td>
+                    <td>
+                        {% if mv.kind == 'in' %}
+                        <span class="badge badge-green">+ Kirim</span>
+                        {% else %}
+                        <span class="badge badge-red">− Chiqim</span>
+                        {% endif %}
+                    </td>
+                    <td style="font-weight:600; color: {% if mv.kind == 'in' %}#16a34a{% else %}#dc2626{% endif %};">
+                        {% if mv.kind == 'in' %}+{% else %}−{% endif %}{{ "{:,.2f}".format(mv.qty).rstrip('0').rstrip('.') }} {{ m.unit }}
+                    </td>
+                    <td>{% if mv.kind == 'in' and mv.price > 0 %}{{ "{:,.0f}".format(mv.price) }} so'm{% else %}—{% endif %}</td>
+                    <td>{{ mv.note or '—' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p style="color:#94a3b8; font-size:13px; padding:8px 0;">Hali kirim-chiqim yo'q.</p>
+    {% endif %}
+</div>
+{% endfor %}
+{% endif %}
+
+<script>
+document.getElementById('move_date').value = new Date().toISOString().slice(0,10);
+</script>
+{% endblock %}

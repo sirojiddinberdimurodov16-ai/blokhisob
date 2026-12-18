@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BlokHisob — Kirish</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            min-height: 100vh;
+            background: #0f172a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        /* ── FON ANIMATSIYA ── */
+        .bg-blobs {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.18;
+            animation: drift 12s ease-in-out infinite;
+        }
+
+        .blob-1 { width:500px; height:500px; background:#2563eb; top:-100px; left:-100px; animation-delay:0s; }
+        .blob-2 { width:400px; height:400px; background:#7c3aed; bottom:-80px; right:-80px; animation-delay:-4s; }
+        .blob-3 { width:300px; height:300px; background:#0d9488; top:40%; left:50%; animation-delay:-8s; }
+
+        @keyframes drift {
+            0%,100% { transform: translate(0,0) scale(1); }
+            33%      { transform: translate(30px,-20px) scale(1.05); }
+            66%      { transform: translate(-20px,30px) scale(.97); }
+        }
+
+        /* ── WRAPPER ── */
+        .wrap {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 420px;
+            padding: 20px;
+        }
+
+        /* ── LOGO ── */
+        .logo-area {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .logo-icon {
+            width: 56px; height: 56px;
+            background: #2563eb;
+            border-radius: 16px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 12px;
+            box-shadow: 0 8px 32px rgba(37,99,235,.4);
+        }
+
+        .logo-icon svg { width: 30px; height: 30px; }
+
+        .logo-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: #f1f5f9;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-sub {
+            font-size: 13px;
+            color: #64748b;
+            margin-top: 4px;
+        }
+
+        /* ── CARD ── */
+        .card {
+            background: rgba(30,41,59,.85);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,.08);
+            border-radius: 20px;
+            padding: 32px 32px 28px;
+            box-shadow: 0 20px 60px rgba(0,0,0,.4);
+        }
+
+        .card-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #f1f5f9;
+            margin-bottom: 6px;
+        }
+
+        .card-desc {
+            font-size: 13px;
+            color: #64748b;
+            margin-bottom: 26px;
+        }
+
+        /* ── INPUT ── */
+        .field {
+            margin-bottom: 16px;
+        }
+
+        .field label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #94a3b8;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+        }
+
+        .input-row {
+            position: relative;
+        }
+
+        .input-row svg {
+            position: absolute;
+            left: 14px; top: 50%;
+            transform: translateY(-50%);
+            color: #475569;
+            pointer-events: none;
+        }
+
+        .field input {
+            width: 100%;
+            padding: 12px 14px 12px 42px;
+            background: rgba(15,23,42,.6);
+            border: 1px solid rgba(255,255,255,.1);
+            border-radius: 10px;
+            font-size: 14px;
+            color: #f1f5f9;
+            outline: none;
+            transition: .15s;
+            font-family: inherit;
+        }
+
+        .field input::placeholder { color: #475569; }
+
+        .field input:focus {
+            border-color: #2563eb;
+            background: rgba(15,23,42,.8);
+            box-shadow: 0 0 0 3px rgba(37,99,235,.25);
+        }
+
+        /* ── BUTTON ── */
+        .btn-main {
+            width: 100%;
+            padding: 13px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: .15s;
+            font-family: inherit;
+            margin-top: 4px;
+            letter-spacing: .2px;
+        }
+
+        .btn-main:hover { background: #1d4ed8; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(37,99,235,.4); }
+        .btn-main:active { transform: translateY(0); }
+
+        /* ── ERROR ── */
+        .error-box {
+            background: rgba(220,38,38,.15);
+            border: 1px solid rgba(220,38,38,.3);
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 13px;
+            color: #fca5a5;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* ── FOOTER LINK ── */
+        .card-footer {
+            margin-top: 22px;
+            text-align: center;
+            font-size: 13px;
+            color: #475569;
+        }
+
+        .card-footer a {
+            color: #60a5fa;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .card-footer a:hover { color: #93c5fd; text-decoration: underline; }
+
+        /* ── MODAL ── */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,.7);
+            backdrop-filter: blur(6px);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-overlay.open { display: flex; }
+
+        .modal {
+            background: #1e293b;
+            border: 1px solid rgba(255,255,255,.1);
+            border-radius: 20px;
+            padding: 32px;
+            width: 100%;
+            max-width: 420px;
+            box-shadow: 0 30px 80px rgba(0,0,0,.5);
+            position: relative;
+            animation: popIn .2s ease;
+        }
+
+        @keyframes popIn {
+            from { opacity:0; transform:scale(.95) translateY(10px); }
+            to   { opacity:1; transform:scale(1)  translateY(0); }
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 16px; right: 16px;
+            width: 32px; height: 32px;
+            background: rgba(255,255,255,.07);
+            border: none; border-radius: 8px;
+            color: #94a3b8; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; transition: .15s;
+        }
+
+        .modal-close:hover { background: rgba(255,255,255,.12); color: #f1f5f9; }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #f1f5f9;
+            margin-bottom: 6px;
+        }
+
+        .modal-desc {
+            font-size: 13px;
+            color: #64748b;
+            margin-bottom: 24px;
+        }
+
+        .modal .field input {
+            background: rgba(15,23,42,.8);
+        }
+
+        .btn-register {
+            width: 100%;
+            padding: 13px;
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: .15s;
+            font-family: inherit;
+            margin-top: 4px;
+        }
+
+        .btn-register:hover { opacity: .9; transform: translateY(-1px); }
+
+        .ok-box {
+            background: rgba(22,163,74,.15);
+            border: 1px solid rgba(22,163,74,.3);
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 13px;
+            color: #86efac;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* ── BRAND BAR ── */
+        .brand-bar {
+            text-align: center;
+            margin-top: 24px;
+            font-size: 12px;
+            color: #334155;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Fon animatsiyasi -->
+<div class="bg-blobs">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+</div>
+
+<!-- Kirish formasi -->
+<div class="wrap">
+
+    <div class="logo-area">
+        <div class="logo-icon">
+            <svg viewBox="0 0 30 30" fill="none">
+                <rect x="3" y="3" width="10" height="10" rx="2.5" fill="white"/>
+                <rect x="17" y="3" width="10" height="10" rx="2.5" fill="white" opacity=".6"/>
+                <rect x="3" y="17" width="10" height="10" rx="2.5" fill="white" opacity=".6"/>
+                <rect x="17" y="17" width="10" height="10" rx="2.5" fill="white"/>
+            </svg>
+        </div>
+        <div class="logo-title">BlokHisob</div>
+        <div class="logo-sub">G'isht va blok zavodi boshqaruv tizimi</div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">Tizimga kirish</div>
+        <div class="card-desc">Hisobingizga kirish uchun ma'lumotlarni kiriting</div>
+
+        {% with messages = get_flashed_messages() %}
+        {% if messages %}
+        {% for msg in messages %}
+        <div class="error-box">
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            {{ msg }}
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <form action="/login" method="POST">
+            <div class="field">
+                <label>Login</label>
+                <div class="input-row">
+                    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <input type="text" name="username" placeholder="Loginni kiriting" required autofocus>
+                </div>
+            </div>
+
+            <div class="field">
+                <label>Parol</label>
+                <div class="input-row">
+                    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                    <input type="password" name="password" placeholder="Parolni kiriting" required>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-main">Kirish →</button>
+        </form>
+
+        <div class="card-footer">
+            Hisobingiz yo'qmi?
+            <a onclick="openReg()">Ro'yxatdan o'tish</a>
+        </div>
+    </div>
+
+    <div class="brand-bar">© 2026 BlokHisob — Zavod boshqaruv tizimi</div>
+</div>
+
+
+<!-- Ro'yxatdan o'tish MODALI -->
+<div class="modal-overlay" id="regModal" onclick="closeOnBg(event)">
+    <div class="modal">
+        <button class="modal-close" onclick="closeReg()">✕</button>
+        <div class="modal-title">Ro'yxatdan o'tish</div>
+        <div class="modal-desc">Yangi zavod hisobini yaratish uchun to'ldiring</div>
+
+        <div id="regMsg"></div>
+
+        <form action="/register" method="POST">
+            <div class="field">
+                <label>Zavod nomi</label>
+                <div class="input-row">
+                    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+                    <input type="text" name="zavod_nomi" placeholder="Zavodingiz nomi" required>
+                </div>
+            </div>
+
+            <div class="field">
+                <label>Login</label>
+                <div class="input-row">
+                    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <input type="text" name="username" placeholder="Login yarating" required>
+                </div>
+            </div>
+
+            <div class="field">
+                <label>Parol</label>
+                <div class="input-row">
+                    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                    <input type="password" name="password" placeholder="Kamida 6 belgi" required minlength="6">
+                </div>
+            </div>
+
+            <div class="field">
+                <label>Parolni tasdiqlang</label>
+                <div class="input-row">
+                    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                    <input type="password" name="password2" placeholder="Parolni takrorlang" required>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-register">Hisob yaratish →</button>
+        </form>
+    </div>
+</div>
+
+<script>
+function openReg() {
+    document.getElementById('regModal').classList.add('open');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeReg() {
+    document.getElementById('regModal').classList.remove('open');
+    document.body.style.overflow = '';
+}
+
+function closeOnBg(e) {
+    if (e.target === document.getElementById('regModal')) closeReg();
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeReg(); });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Reyslar{% endblock %}
+{% block topbar_title %}Reyslar{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Reyslar</h1>
+</div>
+
+<!-- Standart narxlar -->
+<div class="card">
+    <div class="card-title">Standart yuklash narxlari (so'm/dona)</div>
+    <form method="POST" action="/reyslar/narxlar">
+        <div class="form-row">
+            {% for p in products %}
+            {% set i = loop.index0 %}
+            <div class="form-group">
+                <label>{{ p }}</label>
+                <input type="text" name="rate_{{ i }}"
+                       value="{{ "{:,.0f}".format(rates[p]) if rates[p] > 0 else '' }}"
+                       placeholder="0" style="width:140px;">
+            </div>
+            {% endfor %}
+            <div class="form-group">
+                <label>&nbsp;</label>
+                <button type="submit" class="btn btn-primary">Narxlarni saqlash</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Yangi reys -->
+<div class="card">
+    <div class="card-title">Yangi reys qo'shish</div>
+    <form method="POST" action="/reyslar/qoshish">
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Buyurtma (ochiq)</label>
+                <select name="order_id" style="width:280px;">
+                    <option value="">— Buyurtmasiz —</option>
+                    {% for p in progress %}
+                    <option value="{{ p.id }}">#{{ p.queue_no }} {{ p.customer }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Sana</label>
+                <input type="date" name="trip_date" id="trip_date" style="width:160px;">
+            </div>
+            <div class="form-group">
+                <label>Haydovchi / mashina</label>
+                <input type="text" name="driver" placeholder="Haydovchi ismi yoki mashina" style="width:220px;">
+            </div>
+        </div>
+
+        <!-- Mahsulot miqdorlari -->
+        <div style="margin-bottom:12px;">
+            <p style="font-size:13px; font-weight:600; color:#374151; margin-bottom:8px;">Mahsulot miqdorlari:</p>
+            <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:10px;">
+                {% for p in products %}
+                {% set i = loop.index0 %}
+                <div style="display:flex; gap:8px; align-items:flex-end;">
+                    <div class="form-group" style="flex:1;">
+                        <label>{{ p }}</label>
+                        <input type="text" name="qty_{{ i }}" placeholder="Soni" style="width:100%;">
+                    </div>
+                    <div class="form-group" style="width:140px;">
+                        <label>Narx (so'm)</label>
+                        <input type="text" name="rrate_{{ i }}"
+                               value="{{ "{:,.0f}".format(rates[p]) if rates[p] > 0 else '' }}"
+                               placeholder="0" style="width:100%;">
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Yuklagan ishchilar -->
+        {% if workers %}
+        <div style="margin-bottom:12px;">
+            <p style="font-size:13px; font-weight:600; color:#374151; margin-bottom:8px;">Yuklagan ishchilar:</p>
+            <div class="check-grid">
+                {% for w in workers %}
+                <label class="check-item">
+                    <input type="checkbox" name="ishchilar" value="{{ w.id }}" checked>
+                    {{ w.full_name }}
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}
+        <p style="color:#94a3b8; font-size:13px; margin-bottom:12px;">Faol ishchi yo'q.</p>
+        {% endif %}
+
+        <button type="submit" class="btn btn-primary">Reysni saqlash</button>
+    </form>
+</div>
+
+<!-- Reyslar ro'yxati -->
+{% if not trips %}
+<div class="card">
+    <p style="color:#94a3b8; text-align:center; padding:20px; font-size:14px;">Hozircha reys yo'q.</p>
+</div>
+{% else %}
+{% for t in trips %}
+<div class="card" style="margin-bottom:16px;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+        <div>
+            <span style="font-size:15px; font-weight:700;">{{ t.trip_date }}</span>
+            <span style="font-size:14px; color:#374151; margin-left:10px;">#{{ t.queue_no }} {{ t.customer }}</span>
+            {% if t.driver %}
+            <span style="font-size:13px; color:#64748b; margin-left:8px;">🚗 {{ t.driver }}</span>
+            {% endif %}
+        </div>
+        <form method="POST" action="/reyslar/ochirish/{{ t.id }}"
+              onsubmit="return confirm('Reys o\'chirilsinmi?')">
+            <button type="submit" class="btn btn-danger btn-sm">O'chirish</button>
+        </form>
+    </div>
+
+    {% for item in t['items'] %}
+    <div style="font-size:13px; color:#374151; margin-bottom:3px;">
+        {{ item.product }}: <strong>{{ "{:,.0f}".format(item.quantity) }} dona</strong>
+        {% if item.rate > 0 %}
+        × {{ "{:,.0f}".format(item.rate) }} = <strong>{{ "{:,.0f}".format(item.quantity * item.rate) }} so'm</strong>
+        {% endif %}
+    </div>
+    {% endfor %}
+
+    {% if t.load_fee > 0 %}
+    <div style="font-size:13px; color:#64748b; margin-top:6px;">
+        Yuklash haqi jami: <strong>{{ "{:,.0f}".format(t.load_fee) }} so'm</strong>
+        ({% for l in t.loaders %}{{ l.full_name }}: {{ "{:,.0f}".format(l.amount) }}{% if not loop.last %}, {% endif %}{% endfor %})
+    </div>
+    {% endif %}
+
+    <form method="POST" action="/reyslar/yetkazildi/{{ t.id }}" style="margin-top:10px;">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; font-weight:500;">
+            <input type="checkbox" name="delivered" value="1"
+                   {% if t.delivered %}checked{% endif %}
+                   onchange="this.form.submit()"
+                   style="width:16px; height:16px; accent-color:#2563eb; padding:0; border:none; background:none; box-shadow:none;">
+            Yetkazildi
+        </label>
+    </form>
+</div>
+{% endfor %}
+{% endif %}
+
+<script>
+document.getElementById('trip_date').value = new Date().toISOString().slice(0,10);
+</script>
+{% endblock %}

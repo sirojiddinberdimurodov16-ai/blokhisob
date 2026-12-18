@@ -1,0 +1,437 @@
+{% extends "base.html" %}
+{% block title %}Bosh sahifa{% endblock %}
+
+{% block content %}
+<style>
+/* ── PAGE HEADER ── */
+.dash-header {
+    display:flex; align-items:flex-start; justify-content:space-between;
+    margin-bottom:24px; flex-wrap:wrap; gap:12px;
+}
+.dash-header h1 { font-size:28px; font-weight:700; color:#0f172a; }
+.dash-header p  { font-size:13px; color:#64748b; margin-top:4px; }
+
+.date-pill {
+    display:flex; align-items:center; gap:7px;
+    background:white; border:1px solid #e2e8f0; border-radius:10px;
+    padding:9px 14px; font-size:13px; color:#475569; font-weight:500;
+    white-space:nowrap; box-shadow:0 1px 3px rgba(0,0,0,.04);
+}
+
+/* ── STAT CARDS ── */
+.stat-row { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:20px; }
+
+.sc {
+    background:white; border-radius:14px; border:1px solid #e2e8f0;
+    padding:20px; box-shadow:0 1px 4px rgba(0,0,0,.03);
+    display:flex; flex-direction:column; gap:0;
+}
+.sc-top { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:14px; }
+.sc-icon {
+    width:40px; height:40px; border-radius:11px;
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+}
+.sc-pct {
+    font-size:12px; font-weight:600; display:flex; align-items:center; gap:3px;
+    padding:3px 8px; border-radius:20px;
+}
+.sc-pct.up   { background:#f0fdf4; color:#16a34a; }
+.sc-pct.down { background:#fef2f2; color:#dc2626; }
+.sc-pct.flat { background:#f8fafc; color:#94a3b8; }
+.sc-label { font-size:12px; color:#64748b; font-weight:500; margin-bottom:6px; text-transform:uppercase; letter-spacing:.4px; }
+.sc-value { font-size:30px; font-weight:700; color:#0f172a; line-height:1; margin-bottom:8px; }
+.sc-sub   { font-size:12px; color:#94a3b8; }
+
+/* ── MID GRID ── */
+.mid-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:20px; }
+
+.panel {
+    background:white; border-radius:14px; border:1px solid #e2e8f0;
+    padding:22px; box-shadow:0 1px 4px rgba(0,0,0,.03);
+}
+.panel-head {
+    display:flex; align-items:center; justify-content:space-between; margin-bottom:20px;
+}
+.panel-head h3 { font-size:15px; font-weight:600; color:#0f172a; }
+.pill-select {
+    border:1px solid #e2e8f0; border-radius:20px; padding:5px 13px;
+    font-size:12px; color:#64748b; background:#f8fafc; font-family:inherit; outline:none; cursor:pointer;
+}
+
+/* ── DONUT ── */
+.donut-wrap { display:flex; align-items:center; gap:22px; }
+.donut-svg-box { position:relative; width:130px; height:130px; flex-shrink:0; }
+.donut-svg-box svg { width:130px; height:130px; transform:rotate(-90deg); }
+.donut-center {
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); text-align:center;
+}
+.dc-val { font-size:22px; font-weight:700; color:#0f172a; }
+.dc-lbl { font-size:10px; color:#94a3b8; margin-top:1px; }
+.leg-row { display:flex; align-items:center; gap:9px; margin-bottom:10px; font-size:13px; color:#374151; }
+.leg-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.leg-val { margin-left:auto; font-weight:700; color:#0f172a; }
+
+/* ── BAR CHART (oylik) ── */
+.bar-area {
+    display:flex; align-items:flex-end; gap:6px; height:130px; margin-top:4px;
+}
+.bar-col {
+    display:flex; flex-direction:column; align-items:center; flex:1; gap:4px; min-width:0;
+}
+.bar-col .bc-top  { font-size:10.5px; font-weight:600; color:#374151; white-space:nowrap; }
+.bar-col .bc-bar  { width:100%; border-radius:5px 5px 0 0; min-height:4px; transition:.3s; }
+.bar-col .bc-lbl  { font-size:11px; color:#94a3b8; white-space:nowrap; }
+
+/* bashorat ustun */
+.bar-col .bc-bar.forecast {
+    background: repeating-linear-gradient(
+        45deg, #93c5fd, #93c5fd 3px, #dbeafe 3px, #dbeafe 7px
+    );
+    border: 2px dashed #2563eb;
+    box-sizing: border-box;
+}
+
+/* ── FORECAST CARD ── */
+.forecast-card {
+    background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%);
+    border-radius: 14px;
+    padding: 22px;
+    color: white;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    box-shadow: 0 4px 20px rgba(37,99,235,.3);
+}
+.fc-left h3  { font-size:14px; font-weight:600; opacity:.8; margin-bottom:8px; }
+.fc-left .fc-val { font-size:36px; font-weight:700; line-height:1; }
+.fc-left .fc-sub { font-size:13px; opacity:.7; margin-top:6px; }
+.fc-right {
+    text-align:right;
+}
+.fc-right .fc-trend {
+    font-size:13px; opacity:.8; margin-bottom:4px;
+}
+.fc-right .fc-accuracy {
+    font-size:28px; font-weight:700;
+}
+.fc-icon {
+    width:56px; height:56px;
+    background: rgba(255,255,255,.15);
+    border-radius:14px;
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+}
+
+/* ── TABLE ── */
+.table-panel { background:white; border-radius:14px; border:1px solid #e2e8f0; padding:22px; box-shadow:0 1px 4px rgba(0,0,0,.03); }
+.tp-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.tp-head h3 { font-size:15px; font-weight:600; color:#0f172a; }
+.tp-link { font-size:13px; color:#2563eb; text-decoration:none; font-weight:600; }
+
+@media(max-width:1100px){ .stat-row { grid-template-columns:repeat(2,1fr); } }
+@media(max-width:900px) { .mid-grid { grid-template-columns:1fr; } }
+@media(max-width:600px) { .stat-row { grid-template-columns:1fr 1fr; } }
+</style>
+
+<!-- HEADER -->
+<div class="dash-header">
+    <div>
+        <h1>Xush kelibsiz, {{ user.username }}!</h1>
+        <p>{{ user.zavod_nomi }} — zavodingiz faoliyatini nazorat qiling</p>
+    </div>
+    <div class="date-pill">
+        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2"/>
+            <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
+        </svg>
+        <span id="today-str">—</span>
+        <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+</div>
+
+<!-- STAT CARDS — 1-qator -->
+<div class="stat-row">
+
+    <div class="sc">
+        <div class="sc-top">
+            <div class="sc-icon" style="background:#eff6ff;">
+                <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="#2563eb" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+            </div>
+            <span class="sc-pct up">▲ Faol</span>
+        </div>
+        <div class="sc-label">Jami ishchilar</div>
+        <div class="sc-value">{{ stats.workers_count }}</div>
+        <div class="sc-sub">Faol xodimlar soni</div>
+    </div>
+
+    <div class="sc">
+        <div class="sc-top">
+            <div class="sc-icon" style="background:#f0fdf4;">
+                <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="#16a34a" stroke-width="2"><path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+            </div>
+            <span class="sc-pct up">▲ O'smoqda</span>
+        </div>
+        <div class="sc-label">Ishlab chiqarish (shu oy)</div>
+        <div class="sc-value">{{ "{:,}".format(stats.production_total) }}</div>
+        <div class="sc-sub">Dona mahsulot</div>
+    </div>
+
+    <div class="sc">
+        <div class="sc-top">
+            <div class="sc-icon" style="background:#fff7ed;">
+                <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="#ea580c" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            </div>
+            <span class="sc-pct flat">— Barqaror</span>
+        </div>
+        <div class="sc-label">Ochiq buyurtmalar</div>
+        <div class="sc-value">{{ stats.orders_count }}</div>
+        <div class="sc-sub">Jami buyurtmalar</div>
+    </div>
+
+    <div class="sc">
+        <div class="sc-top">
+            <div class="sc-icon" style="background:{% if stats.low_stock_count > 0 %}#fef2f2{% else %}#f0fdf4{% endif %};">
+                <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="{% if stats.low_stock_count > 0 %}#dc2626{% else %}#16a34a{% endif %}" stroke-width="2"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+            </div>
+            <span class="sc-pct {% if stats.low_stock_count > 0 %}down{% else %}up{% endif %}">
+                {% if stats.low_stock_count > 0 %}▼ Kam!{% else %}▲ Yaxshi{% endif %}
+            </span>
+        </div>
+        <div class="sc-label">Kam qolgan xom ashyo</div>
+        <div class="sc-value" style="color:{% if stats.low_stock_count > 0 %}#dc2626{% else %}#16a34a{% endif %};">
+            {{ stats.low_stock_count }}
+        </div>
+        <div class="sc-sub">Minimal qoldiqdan kam</div>
+    </div>
+
+</div>
+
+<!-- STAT CARDS — 2-qator -->
+<div class="stat-row" style="grid-template-columns:repeat(2,1fr); margin-bottom:20px;">
+
+    <div class="sc">
+        <div class="sc-top">
+            <div class="sc-icon" style="background:#fdf4ff;">
+                <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="#9333ea" stroke-width="2"><path d="M1 3h15v13H1zM16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+            </div>
+            <span class="sc-pct flat">— Reyslar</span>
+        </div>
+        <div class="sc-label">Yetkazib berish</div>
+        <div class="sc-value">{{ stats.trips_count }}</div>
+        <div class="sc-sub">Jami reyslar soni</div>
+    </div>
+
+    <div class="sc">
+        <div class="sc-top">
+            <div class="sc-icon" style="background:#f0fdfa;">
+                <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="#0d9488" stroke-width="2"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+            </div>
+            <span class="sc-pct flat">— Ombor</span>
+        </div>
+        <div class="sc-label">Ombordagi materiallar</div>
+        <div class="sc-value">{{ stats.materials_count }}</div>
+        <div class="sc-sub">Xom ashyo pozitsiyalari</div>
+    </div>
+
+</div>
+
+<!-- BASHORAT KARTASI -->
+{% if monthly.forecast > 0 %}
+<div class="forecast-card">
+    <div class="fc-icon">
+        <svg width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="white" stroke-width="1.8">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+        </svg>
+    </div>
+    <div class="fc-left" style="flex:1;">
+        <h3>{{ monthly.forecast_label }} uchun bashorat</h3>
+        <div class="fc-val">~{{ "{:,}".format(monthly.forecast) }} dona</div>
+        <div class="fc-sub">So'nggi 3 oylik trend asosida hisoblangan</div>
+    </div>
+    <div class="fc-right">
+        <div class="fc-trend">Trend ko'rsatkichi</div>
+        {% set last = monthly.months %}
+        {% if last|length >= 2 and last[-2].production > 0 %}
+            {% set chg = ((last[-1].production - last[-2].production) / last[-2].production * 100)|round(1) %}
+            <div class="fc-accuracy" style="color:{% if chg >= 0 %}#86efac{% else %}#fca5a5{% endif %};">
+                {% if chg >= 0 %}+{% endif %}{{ chg }}%
+            </div>
+        {% else %}
+            <div class="fc-accuracy">—</div>
+        {% endif %}
+        <div class="fc-trend" style="font-size:11px; margin-top:4px;">o'tgan oyga nisbatan</div>
+    </div>
+</div>
+{% endif %}
+
+<!-- MID: DONUT + BAR CHART -->
+<div class="mid-grid">
+
+    <!-- DONUT -->
+    <div class="panel">
+        <div class="panel-head">
+            <h3>Umumiy ko'rsatkichlar</h3>
+            <select class="pill-select">
+                <option>Shu oy</option>
+                <option>Bu yil</option>
+            </select>
+        </div>
+        {% set tot = stats.workers_count + stats.orders_count + stats.trips_count + stats.materials_count %}
+        {% set tot = tot if tot > 0 else 1 %}
+        {% set w = (stats.workers_count   / tot * 100)|round(1) %}
+        {% set o = (stats.orders_count    / tot * 100)|round(1) %}
+        {% set t = (stats.trips_count     / tot * 100)|round(1) %}
+        {% set m = (stats.materials_count / tot * 100)|round(1) %}
+        <div class="donut-wrap">
+            <div class="donut-svg-box">
+                <svg viewBox="0 0 36 36">
+                    <circle cx="18" cy="18" r="15.9" fill="none" stroke="#e2e8f0" stroke-width="3.2"/>
+                    <circle cx="18" cy="18" r="15.9" fill="none" stroke="#2563eb" stroke-width="3.2"
+                        stroke-dasharray="{{ w }} {{ 100-w }}" stroke-dashoffset="0"/>
+                    <circle cx="18" cy="18" r="15.9" fill="none" stroke="#16a34a" stroke-width="3.2"
+                        stroke-dasharray="{{ o }} {{ 100-o }}" stroke-dashoffset="{{ -w }}"/>
+                    <circle cx="18" cy="18" r="15.9" fill="none" stroke="#f59e0b" stroke-width="3.2"
+                        stroke-dasharray="{{ t }} {{ 100-t }}" stroke-dashoffset="{{ -(w+o) }}"/>
+                    <circle cx="18" cy="18" r="15.9" fill="none" stroke="#0d9488" stroke-width="3.2"
+                        stroke-dasharray="{{ m }} {{ 100-m }}" stroke-dashoffset="{{ -(w+o+t) }}"/>
+                </svg>
+                <div class="donut-center">
+                    <div class="dc-val">{{ tot }}</div>
+                    <div class="dc-lbl">Jami</div>
+                </div>
+            </div>
+            <div style="flex:1;">
+                <div class="leg-row"><div class="leg-dot" style="background:#2563eb;"></div><span>Ishchilar</span><span class="leg-val">{{ stats.workers_count }}</span></div>
+                <div class="leg-row"><div class="leg-dot" style="background:#16a34a;"></div><span>Buyurtmalar</span><span class="leg-val">{{ stats.orders_count }}</span></div>
+                <div class="leg-row"><div class="leg-dot" style="background:#f59e0b;"></div><span>Reyslar</span><span class="leg-val">{{ stats.trips_count }}</span></div>
+                <div class="leg-row"><div class="leg-dot" style="background:#0d9488;"></div><span>Materiallar</span><span class="leg-val">{{ stats.materials_count }}</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BAR CHART — oylik ishlab chiqarish + bashorat -->
+    <div class="panel">
+        <div class="panel-head">
+            <h3>Oylik ishlab chiqarish</h3>
+            <select class="pill-select">
+                <option>So'nggi 6 oy</option>
+                <option>Dona</option>
+            </select>
+        </div>
+        <div class="bar-area" id="barChart"></div>
+    </div>
+
+</div>
+
+<!-- JADVAL -->
+<div class="table-panel">
+    <div class="tp-head">
+        <h3>So'nggi faoliyat</h3>
+        <a href="/buyurtmalar" class="tp-link">Barchasini ko'rish →</a>
+    </div>
+    <div class="tbl-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Bo'lim</th>
+                    <th>Tavsif</th>
+                    <th>Holat</th>
+                    <th>Bosqich</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td style="font-weight:600;">W-001</td>
+                    <td>Ishchilar</td>
+                    <td>Faol xodimlar: {{ stats.workers_count }} ta</td>
+                    <td><span class="badge badge-green">Faol</span></td>
+                    <td><span class="badge badge-blue">Ishlayapti</span></td>
+                </tr>
+                <tr>
+                    <td style="font-weight:600;">P-001</td>
+                    <td>Ishlab chiqarish</td>
+                    <td>Shu oy: {{ "{:,}".format(stats.production_total) }} dona</td>
+                    <td><span class="badge badge-blue">Jarayonda</span></td>
+                    <td><span class="badge badge-green">Rejada</span></td>
+                </tr>
+                <tr>
+                    <td style="font-weight:600;">O-001</td>
+                    <td>Buyurtmalar</td>
+                    <td>Jami {{ stats.orders_count }} ta buyurtma</td>
+                    <td><span class="badge badge-yellow">Kutilmoqda</span></td>
+                    <td><span class="badge badge-orange">Ko'rib chiqilmoqda</span></td>
+                </tr>
+                <tr>
+                    <td style="font-weight:600;">M-001</td>
+                    <td>Materiallar</td>
+                    <td>{{ stats.materials_count }} pozitsiya, {{ stats.low_stock_count }} ta kam</td>
+                    <td>{% if stats.low_stock_count > 0 %}<span class="badge badge-red">Kam qoldiq</span>{% else %}<span class="badge badge-green">Yetarli</span>{% endif %}</td>
+                    <td><span class="badge badge-gray">Kuzatilmoqda</span></td>
+                </tr>
+                <tr>
+                    <td style="font-weight:600;">T-001</td>
+                    <td>Reyslar</td>
+                    <td>Jami {{ stats.trips_count }} ta reys</td>
+                    <td><span class="badge badge-green">Faol</span></td>
+                    <td><span class="badge badge-blue">Ishlayapti</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+// Bugungi sana
+const OYLAR = ['Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentabr','Oktabr','Noyabr','Dekabr'];
+const now = new Date();
+document.getElementById('today-str').textContent =
+    `${now.getDate()} ${OYLAR[now.getMonth()]} ${now.getFullYear()}`;
+
+// Oylik ma'lumotlar (backenddan)
+const monthData = {{ monthly.months | tojson }};
+const forecast  = {{ monthly.forecast }};
+const fLabel    = {{ monthly.forecast_label | tojson }};
+
+// Bar chart
+const bc = document.getElementById('barChart');
+
+// Maksimal qiymat (bashorat ham hisobga olinadi)
+const allVals = monthData.map(d => d.production).concat(forecast > 0 ? [forecast] : []);
+const maxVal  = Math.max(...allVals, 1);
+
+monthData.forEach((d, i) => {
+    const pct    = Math.round(d.production / maxVal * 100);
+    const isLast = i === monthData.length - 1;
+    const col    = document.createElement('div');
+    col.className = 'bar-col';
+
+    // Rang: oxirgi oy to'q ko'k, qolganlar yorug'
+    let barClass = 'bc-bar';
+    if (isLast) barClass += ' hi';
+
+    col.innerHTML = `
+        <span class="bc-top">${d.production > 0 ? d.production.toLocaleString() : '—'}</span>
+        <div class="${barClass}" style="height:${pct || 2}%; background:${isLast ? '#2563eb' : '#bfdbfe'};"></div>
+        <span class="bc-lbl">${d.label}</span>
+    `;
+    bc.appendChild(col);
+});
+
+// Bashorat ustuni
+if (forecast > 0) {
+    const fpct = Math.round(forecast / maxVal * 100);
+    const fcol = document.createElement('div');
+    fcol.className = 'bar-col';
+    fcol.innerHTML = `
+        <span class="bc-top" style="color:#2563eb;">${forecast.toLocaleString()}</span>
+        <div class="bc-bar forecast" style="height:${fpct}%;"></div>
+        <span class="bc-lbl" style="color:#2563eb; font-weight:600;">${fLabel} *</span>
+    `;
+    bc.appendChild(fcol);
+}
+</script>
+{% endblock %}

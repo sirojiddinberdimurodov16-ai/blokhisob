@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}Ishlab chiqarish{% endblock %}
+{% block topbar_title %}Ishlab chiqarish{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Ishlab chiqarish</h1>
+    <!-- Sana navigatsiya -->
+    <div style="display:flex; align-items:center; gap:10px;">
+        <a href="/ishlab-chiqarish?sana={{ prev_day }}" class="btn btn-primary btn-sm">‹ Oldingi kun</a>
+        <form method="GET" action="/ishlab-chiqarish" style="display:flex; gap:6px; align-items:center;">
+            <input type="date" name="sana" value="{{ today }}" style="width:150px;">
+            <button type="submit" class="btn btn-primary btn-sm">Ko'rsat</button>
+        </form>
+        <a href="/ishlab-chiqarish?sana={{ next_day }}" class="btn btn-primary btn-sm">Keyingi ›</a>
+    </div>
+</div>
+
+<!-- Narxlar -->
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
+
+    <div class="card" style="margin-bottom:0">
+        <div class="card-title">G'isht quyish narxi</div>
+        <form method="POST" action="/ishlab-chiqarish/narx">
+            <input type="hidden" name="sana" value="{{ today }}">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>1 dona quyish narxi (so'm)</label>
+                    <input type="text" name="narx" value="{{ narx if narx > 0 else '' }}" placeholder="Masalan: 150" style="width:150px;">
+                </div>
+                <div class="form-group">
+                    <label>&nbsp;</label>
+                    <button type="submit" class="btn btn-primary">Saqlash</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="card" style="margin-bottom:0">
+        <div class="card-title">G'isht ortish narxi</div>
+        <form method="POST" action="/ishlab-chiqarish/ortish-narx">
+            <input type="hidden" name="sana" value="{{ today }}">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>1 dona ortish narxi (so'm)</label>
+                    <input type="text" name="ortish_narx" value="{{ ortish_narx if ortish_narx > 0 else '' }}" placeholder="Masalan: 50" style="width:150px;">
+                </div>
+                <div class="form-group">
+                    <label>&nbsp;</label>
+                    <button type="submit" class="btn btn-primary">Saqlash</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+</div>
+
+<!-- Quyish -->
+<div class="card">
+    <div class="card-title">Bugun quyilgan g'isht kiritish</div>
+
+    {% if not workers %}
+    <p style="color:#dc2626; font-size:13px;">Avval "Ishchilar" bo'limida ishchi qo'shing.</p>
+    {% else %}
+    <form method="POST" action="/ishlab-chiqarish/qoshish">
+        <input type="hidden" name="sana" value="{{ today }}">
+        <p style="font-size:13px; color:#64748b; margin-bottom:8px;">Bugun ishlagan ishchilarni belgilang:</p>
+        <div class="check-grid" style="margin-bottom:12px;">
+            {% for w in workers %}
+            <label class="check-item">
+                <input type="checkbox" name="ishchilar" value="{{ w.id }}" checked>
+                {{ w.full_name }}
+            </label>
+            {% endfor %}
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Jamoa jami nechta quydi (dona) *</label>
+                <input type="text" name="qty" placeholder="Masalan: 2500" required style="width:220px;">
+            </div>
+            <div class="form-group">
+                <label>&nbsp;</label>
+                <button type="submit" class="btn btn-primary">Hisoblash va saqlash</button>
+            </div>
+        </div>
+    </form>
+    {% endif %}
+</div>
+
+<!-- Ortish -->
+<div class="card">
+    <div class="card-title">Bugun ortilgan g'isht</div>
+
+    {% if not workers %}
+    <p style="color:#dc2626; font-size:13px;">Avval ishchi qo'shing.</p>
+    {% else %}
+    <form method="POST" action="/ishlab-chiqarish/ortish">
+        <input type="hidden" name="sana" value="{{ today }}">
+        <p style="font-size:13px; color:#64748b; margin-bottom:8px;">Bugun ortgan ishchilarni belgilang:</p>
+        <div class="check-grid" style="margin-bottom:12px;">
+            {% for w in workers %}
+            <label class="check-item">
+                <input type="checkbox" name="ortish_ishchilar" value="{{ w.id }}"
+                    {% if load.workers and w.id in load.workers|map(attribute='id')|list %}checked{% endif %}>
+                {{ w.full_name }}
+            </label>
+            {% endfor %}
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Shu kuni nechta ortildi (dona)</label>
+                <input type="text" name="ortildi" value="{{ load.qty if load.qty > 0 else '' }}" placeholder="Masalan: 1000" style="width:200px;">
+            </div>
+            <div class="form-group">
+                <label>&nbsp;</label>
+                <button type="submit" class="btn btn-primary">Ortildini saqlash</button>
+            </div>
+        </div>
+    </form>
+    {% endif %}
+</div>
+
+<!-- Natijalar -->
+<div class="card">
+    <div class="card-title">{{ today }} — natijalar</div>
+
+    <p style="font-size:13px; font-weight:600; color:#374151; margin-bottom:12px;">Quyilgan:</p>
+    {% if not groups %}
+    <p style="color:#94a3b8; font-size:13px; margin-bottom:16px;">Bu kun uchun quyish yozuvi yo'q.</p>
+    {% else %}
+    {% for g in groups %}
+    <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; margin-bottom:10px; overflow:hidden;">
+        <div style="background:#e2e8f0; padding:10px 16px; display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-weight:600; font-size:13.5px;">
+                Jami: {{ "{:,.0f}".format(g.qty) }} dona × {{ "{:,.0f}".format(g.rate) }} so'm = {{ "{:,.0f}".format(g.total) }} so'm
+            </span>
+            <form method="POST" action="/ishlab-chiqarish/ochirish/{{ g.key }}">
+                <input type="hidden" name="sana" value="{{ today }}">
+                <button type="submit" class="btn btn-danger btn-sm"
+                    onclick="return confirm('O\'chirishga ishonchingiz komilmi?')">O'chirish</button>
+            </form>
+        </div>
+        {% for w in g.workers %}
+        <div style="padding:6px 16px; font-size:13px; color:#374151; display:flex; justify-content:space-between;">
+            <span>{{ w.name }}</span>
+            <span style="font-weight:600;">{{ "{:,.0f}".format(w.amount) }} so'm</span>
+        </div>
+        {% endfor %}
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <p style="font-size:13px; font-weight:600; color:#374151; margin:16px 0 12px;">Ortilgan:</p>
+    {% if load.qty == 0 %}
+    <p style="color:#94a3b8; font-size:13px;">Bu kun uchun ortish kiritilmagan.</p>
+    {% else %}
+    <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; overflow:hidden;">
+        <div style="background:#e2e8f0; padding:10px 16px;">
+            <span style="font-weight:600; font-size:13.5px;">
+                Jami: {{ "{:,.0f}".format(load.qty) }} dona × {{ "{:,.0f}".format(load.rate) }} so'm = {{ "{:,.0f}".format(load.total) }} so'm
+            </span>
+        </div>
+        {% for w in load.workers %}
+        <div style="padding:6px 16px; font-size:13px; color:#374151; display:flex; justify-content:space-between;">
+            <span>{{ w.name }}</span>
+            <span style="font-weight:600;">{{ "{:,.0f}".format(w.amount) }} so'm</span>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if total_qty > 0 or load.qty > 0 %}
+    <div style="margin-top:16px; padding:14px 16px; background:#eff6ff; border-radius:10px; font-weight:600; font-size:14px; color:#1e40af;">
+        Quyildi: {{ "{:,.0f}".format(total_qty) }} dona | {{ "{:,.0f}".format(total_amount) }} so'm &nbsp;·&nbsp;
+        Ortildi: {{ "{:,.0f}".format(load.qty) }} dona | {{ "{:,.0f}".format(load.total) }} so'm
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

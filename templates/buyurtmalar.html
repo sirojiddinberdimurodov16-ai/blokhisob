@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% block title %}Buyurtmalar{% endblock %}
+{% block topbar_title %}Buyurtmalar{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Buyurtmalar</h1>
+    {% if total_debt > 0 %}
+    <span style="font-size:14px; font-weight:600; color:#dc2626;">
+        Jami qarz: {{ "{:,.0f}".format(total_debt) }} so'm
+    </span>
+    {% endif %}
+</div>
+
+<!-- Yangi buyurtma -->
+<div class="card">
+    <div class="card-title">Yangi buyurtma qo'shish</div>
+    <form method="POST" action="/buyurtmalar/qoshish" id="orderForm">
+
+        <!-- Mijoz -->
+        <div class="form-row">
+            <div class="form-group">
+                <label>Mijoz ismi *</label>
+                <input type="text" name="customer" placeholder="Mijoz ismi" required style="width:200px;">
+            </div>
+            <div class="form-group">
+                <label>Telefon</label>
+                <input type="text" name="phone" placeholder="+998 90 000 00 00" style="width:170px;">
+            </div>
+            <div class="form-group">
+                <label>Tayyor bo'lish sanasi</label>
+                <input type="date" name="ready_date" id="ready_date" style="width:160px;">
+            </div>
+        </div>
+
+        <!-- Mahsulotlar -->
+        <div id="lines">
+            <div class="line-row" style="display:flex; gap:10px; align-items:flex-end; margin-bottom:10px; flex-wrap:wrap;">
+                <div class="form-group">
+                    <label>Mahsulot</label>
+                    <select name="product" style="width:270px;">
+                        {% for p in products %}
+                        <option value="{{ p }}">{{ p }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Soni (dona)</label>
+                    <input type="text" name="qty" placeholder="1000" style="width:120px;">
+                </div>
+                <div class="form-group">
+                    <label>1 donasi narxi (so'm)</label>
+                    <input type="text" name="price" placeholder="2500" style="width:150px;">
+                </div>
+                <button type="button" onclick="removeLine(this)" class="btn btn-danger btn-sm" style="margin-bottom:1px;">✕</button>
+            </div>
+        </div>
+
+        <button type="button" onclick="addLine()" class="btn btn-primary btn-sm" style="margin-bottom:16px;">+ Mahsulot qo'shish</button>
+
+        <!-- Zakalat va saqlash -->
+        <div class="form-row">
+            <div class="form-group">
+                <label>Zakalat (so'm)</label>
+                <input type="text" name="deposit" placeholder="0" style="width:150px;">
+            </div>
+            <div class="form-group">
+                <label>&nbsp;</label>
+                <button type="submit" class="btn btn-success">Buyurtmani saqlash</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Buyurtmalar ro'yxati -->
+{% if not orders %}
+<div class="card">
+    <p style="color:#94a3b8; text-align:center; padding:20px; font-size:14px;">Hozircha buyurtma yo'q.</p>
+</div>
+{% else %}
+{% for o in orders %}
+<div class="card" style="margin-bottom:16px;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+        <div>
+            <span style="font-size:16px; font-weight:700;">#{{ o.queue_no }} {{ o.customer }}</span>
+            {% if o.phone %}
+            <span style="font-size:13px; color:#64748b; margin-left:8px;">📞 {{ o.phone }}</span>
+            {% endif %}
+        </div>
+        <form method="POST" action="/buyurtmalar/ochirish/{{ o.id }}"
+              onsubmit="return confirm('Buyurtma o\'chirilsinmi?')">
+            <button type="submit" class="btn btn-danger btn-sm">O'chirish</button>
+        </form>
+    </div>
+
+    <!-- Mahsulotlar -->
+    <div class="tbl-wrap" style="margin-bottom:10px;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Mahsulot</th>
+                    <th>Soni</th>
+                    <th>Narxi</th>
+                    <th>Jami</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in o['items'] %}
+                <tr>
+                    <td>{{ item.product }}</td>
+                    <td>{{ "{:,.0f}".format(item.quantity) }} dona</td>
+                    <td>{{ "{:,.0f}".format(item.price) }} so'm</td>
+                    <td style="font-weight:600;">{{ "{:,.0f}".format(item.quantity * item.price) }} so'm</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Moliya va holat -->
+    <div style="display:flex; flex-wrap:wrap; gap:16px; align-items:center; justify-content:space-between;">
+        <div style="display:flex; gap:16px; flex-wrap:wrap; font-size:13.5px;">
+            <span>Jami: <strong>{{ "{:,.0f}".format(o.total) }} so'm</strong></span>
+            <span>To'langan: <strong style="color:#16a34a;">{{ "{:,.0f}".format(o.paid) }} so'm</strong></span>
+            {% if o.debt > 0 %}
+            <span>Qarz: <strong style="color:#dc2626;">{{ "{:,.0f}".format(o.debt) }} so'm</strong></span>
+            {% else %}
+            <span class="badge badge-green">To'liq to'langan</span>
+            {% endif %}
+            <span style="color:#64748b;">Tayyor sana: {{ o.ready_date }}</span>
+        </div>
+
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <!-- Status -->
+            <form method="POST" action="/buyurtmalar/status/{{ o.id }}" style="display:inline-flex; gap:6px;">
+                <select name="status" onchange="this.form.submit()" style="width:160px; font-size:13px;">
+                    {% for s in statuses %}
+                    <option value="{{ s }}" {% if o.status == s %}selected{% endif %}>{{ s }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+
+            <!-- To'lov -->
+            {% if o.debt > 0 %}
+            <button class="btn btn-primary btn-sm" onclick="togglePay('pay_{{ o.id }}')">To'lov qo'shish</button>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- To'lov formasi -->
+    {% if o.debt > 0 %}
+    <div id="pay_{{ o.id }}" style="display:none; margin-top:12px; padding:14px; background:#f8fafc; border-radius:8px;">
+        <div style="font-size:13px; font-weight:600; color:#374151; margin-bottom:10px;">
+            Qolgan qarz: {{ "{:,.0f}".format(o.debt) }} so'm
+        </div>
+        <form method="POST" action="/buyurtmalar/tolov/{{ o.id }}" style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
+            <div class="form-group">
+                <label>Mijoz bergan summa (so'm)</label>
+                <input type="text" name="amount" placeholder="{{ "{:,.0f}".format(o.debt) }}" style="width:200px;">
+            </div>
+            <input type="hidden" name="kind" value="pay">
+            <button type="submit" class="btn btn-primary">To'lovni saqlash</button>
+            <button type="submit" formaction="/buyurtmalar/tolov/{{ o.id }}"
+                    onclick="this.form.querySelector('[name=kind]').value='full'"
+                    class="btn btn-success">To'liq to'landi</button>
+        </form>
+    </div>
+    {% endif %}
+</div>
+{% endfor %}
+{% endif %}
+
+<script>
+// Tayyor sana: 3 kun keyin
+const d = new Date(); d.setDate(d.getDate() + 3);
+document.getElementById('ready_date').value = d.toISOString().slice(0,10);
+
+const products = {{ products | tojson }};
+
+function addLine() {
+    const container = document.getElementById('lines');
+    const div = document.createElement('div');
+    div.className = 'line-row';
+    div.style = 'display:flex; gap:10px; align-items:flex-end; margin-bottom:10px; flex-wrap:wrap;';
+    div.innerHTML = `
+        <div class="form-group">
+            <label>Mahsulot</label>
+            <select name="product" style="width:270px;">
+                ${products.map(p => `<option value="${p}">${p}</option>`).join('')}
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Soni (dona)</label>
+            <input type="text" name="qty" placeholder="1000" style="width:120px;">
+        </div>
+        <div class="form-group">
+            <label>1 donasi narxi (so'm)</label>
+            <input type="text" name="price" placeholder="2500" style="width:150px;">
+        </div>
+        <button type="button" onclick="removeLine(this)" class="btn btn-danger btn-sm" style="margin-bottom:1px;">✕</button>
+    `;
+    container.appendChild(div);
+}
+
+function removeLine(btn) {
+    const lines = document.querySelectorAll('.line-row');
+    if (lines.length > 1) btn.closest('.line-row').remove();
+}
+
+function togglePay(id) {
+    const el = document.getElementById(id);
+    el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+</script>
+{% endblock %}

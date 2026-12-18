@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Ishchilar{% endblock %}
+{% block topbar_title %}Ishchilar{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Ishchilar</h1>
+</div>
+
+<!-- Qo'shish formasi -->
+<div class="card">
+    <div class="card-title">Yangi ishchi qo'shish</div>
+    <form method="POST" action="/ishchilar/qoshish">
+        <div class="form-row">
+            <div class="form-group">
+                <label>Ism-familiya *</label>
+                <input type="text" name="full_name" placeholder="Ism familiya" required style="width:220px">
+            </div>
+            <div class="form-group">
+                <label>Telefon</label>
+                <input type="text" name="phone" placeholder="+998 90 000 00 00" style="width:170px">
+            </div>
+            <div class="form-group">
+                <label>Lavozimi</label>
+                <input type="text" name="position" placeholder="Qolipchi, Ortuvchi..." style="width:170px">
+            </div>
+            <div class="form-group">
+                <label>Ishbay haq (so'm/dona)</label>
+                <input type="text" name="rate" placeholder="Masalan: 150" style="width:180px">
+            </div>
+            <div class="form-group">
+                <label>Ishga kirgan sana</label>
+                <input type="date" name="hire_date" value="{{ today }}" style="width:150px">
+            </div>
+            <div class="form-group">
+                <label>&nbsp;</label>
+                <button type="submit" class="btn btn-primary">+ Qo'shish</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Ishchilar ro'yxati -->
+<div class="card">
+    <div class="card-title">Ishchilar ro'yxati ({{ workers|length }} ta)</div>
+    {% if not workers %}
+    <p style="color:#94a3b8; font-size:14px; text-align:center; padding:20px 0;">Hozircha ishchi yo'q. Yuqorida qo'shing.</p>
+    {% else %}
+    <div class="tbl-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Ism-familiya</th>
+                    <th>Lavozim</th>
+                    <th>Telefon</th>
+                    <th>Ishbay haq</th>
+                    <th>Ishga kirgan</th>
+                    <th>Holat</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for w in workers %}
+                <tr>
+                    <td><strong>{{ w.full_name }}</strong></td>
+                    <td>{{ w.position or '—' }}</td>
+                    <td>{{ w.phone or '—' }}</td>
+                    <td>{{ "{:,.0f}".format(w.rate) }} so'm/dona</td>
+                    <td>{{ w.hire_date }}</td>
+                    <td>
+                        {% if w.active %}
+                        <span class="badge badge-green">● Faol</span>
+                        {% else %}
+                        <span class="badge badge-gray">● Nofaol</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if w.active %}
+                        <form method="POST" action="/ishchilar/faollik/{{ w.id }}/0" style="display:inline">
+                            <button type="submit" class="btn btn-danger btn-sm">Ishdan ketdi</button>
+                        </form>
+                        {% else %}
+                        <form method="POST" action="/ishchilar/faollik/{{ w.id }}/1" style="display:inline">
+                            <button type="submit" class="btn btn-success btn-sm">Qayta faol</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+// Bugungi sanani oldindan to'ldirib qo'yamiz
+document.querySelector('input[name=hire_date]').value = new Date().toISOString().slice(0,10);
+</script>
+{% endblock %}

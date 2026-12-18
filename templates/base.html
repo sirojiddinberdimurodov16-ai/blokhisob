@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BlokHisob — {% block title %}{% endblock %}</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: #f0f4f8;
+            color: #1e293b;
+        }
+
+        .layout { display:flex; min-height:100vh; }
+
+        /* ═══════════════ SIDEBAR ═══════════════ */
+        .sidebar {
+            width: 240px;
+            background: #0f172a;
+            color: #94a3b8;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 22px 20px 20px;
+            border-bottom: 1px solid #1e293b;
+            text-decoration: none;
+        }
+
+        .sidebar-logo-icon {
+            width: 34px; height: 34px;
+            background: #2563eb;
+            border-radius: 9px;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .sidebar-logo-icon svg { width: 20px; height: 20px; }
+
+        .sidebar-logo-text {
+            font-size: 18px;
+            font-weight: 700;
+            color: #f1f5f9;
+            letter-spacing: -0.3px;
+        }
+
+        .sidebar-section {
+            padding: 20px 12px 4px;
+        }
+
+        .sidebar-label {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: #475569;
+            padding: 0 10px;
+            margin-bottom: 6px;
+        }
+
+        .sidebar-menu { flex: 1; }
+
+        .sidebar-menu a {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            color: #94a3b8;
+            text-decoration: none;
+            padding: 10px 10px;
+            border-radius: 8px;
+            font-size: 13.5px;
+            font-weight: 500;
+            margin-bottom: 1px;
+            transition: background .15s, color .15s;
+        }
+
+        .sidebar-menu a svg { flex-shrink: 0; opacity: .7; }
+        .sidebar-menu a:hover { background: #1e293b; color: #e2e8f0; }
+        .sidebar-menu a:hover svg { opacity: 1; }
+        .sidebar-menu a.active {
+            background: #2563eb;
+            color: #fff;
+        }
+        .sidebar-menu a.active svg { opacity: 1; }
+
+        .sidebar-bottom {
+            padding: 12px 12px 20px;
+            border-top: 1px solid #1e293b;
+            margin-top: auto;
+        }
+
+        .sidebar-bottom a {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            color: #94a3b8;
+            text-decoration: none;
+            padding: 10px 10px;
+            border-radius: 8px;
+            font-size: 13.5px;
+            font-weight: 500;
+            margin-bottom: 1px;
+            transition: background .15s, color .15s;
+        }
+
+        .sidebar-bottom a:hover { background: #1e293b; color: #e2e8f0; }
+        .sidebar-bottom a.logout:hover { background: #450a0a; color: #fca5a5; }
+
+        /* ═══════════════ MAIN ═══════════════ */
+        .main { flex:1; min-width:0; display:flex; flex-direction:column; }
+
+        /* ═══════════════ TOPBAR ═══════════════ */
+        .topbar {
+            height: 64px;
+            background: #fff;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            padding: 0 28px;
+            gap: 12px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 1px 3px rgba(0,0,0,.04);
+        }
+
+        .topbar-search {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 0 14px;
+            height: 38px;
+            width: 280px;
+            flex-shrink: 0;
+        }
+
+        .topbar-search input {
+            border: none;
+            background: none;
+            outline: none;
+            font-size: 13px;
+            color: #374151;
+            width: 100%;
+            font-family: inherit;
+            padding: 0;
+        }
+
+        .topbar-search svg { color: #94a3b8; flex-shrink: 0; }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: auto;
+        }
+
+        .topbar-ai {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 8px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .topbar-icon-btn {
+            width: 38px; height: 38px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            color: #64748b;
+            transition: background .15s;
+        }
+
+        .topbar-icon-btn:hover { background: #f1f5f9; }
+
+        .topbar-user {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 4px 4px 4px 10px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .topbar-user-info .uname { font-size: 13px; font-weight: 600; color: #0f172a; }
+        .topbar-user-info .urole { font-size: 11px; color: #94a3b8; }
+
+        .topbar-avatar {
+            width: 34px; height: 34px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+            display: flex; align-items: center; justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 14px;
+        }
+
+        /* ═══════════════ CONTENT ═══════════════ */
+        .content { padding: 28px 32px; flex: 1; }
+
+        /* ═══════════════ FLASH ═══════════════ */
+        .flash-box { margin-bottom: 20px; }
+
+        .flash {
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 13.5px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 500;
+        }
+
+        .flash.ok  { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+        .flash.err { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+
+        /* ═══════════════ CARDS / PANELS ═══════════════ */
+        .card {
+            background: white;
+            border-radius: 14px;
+            border: 1px solid #e2e8f0;
+            padding: 22px 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 4px rgba(0,0,0,.03);
+        }
+
+        .card-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #0f172a;
+            margin-bottom: 18px;
+        }
+
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .page-header h1 { font-size: 26px; font-weight: 700; color: #0f172a; }
+
+        /* ═══════════════ STAT KARTA ═══════════════ */
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 14px;
+            border: 1px solid #e2e8f0;
+            padding: 20px;
+            box-shadow: 0 1px 4px rgba(0,0,0,.03);
+        }
+
+        .stat-card .sc-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            margin-bottom: 12px;
+        }
+
+        .stat-card .sc-value {
+            font-size: 30px;
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1;
+            margin-bottom: 10px;
+        }
+
+        .stat-card .sc-trend {
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .trend-up   { color: #16a34a; }
+        .trend-down { color: #dc2626; }
+        .trend-flat { color: #94a3b8; }
+
+        /* ═══════════════ FORMS ═══════════════ */
+        .form-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: flex-end;
+            margin-bottom: 12px;
+        }
+
+        .form-group { display: flex; flex-direction: column; gap: 5px; }
+        .form-group label { font-size: 12px; font-weight: 500; color: #64748b; }
+
+        input[type=text], input[type=password], input[type=date],
+        input[type=number], select, textarea {
+            padding: 9px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 13.5px;
+            outline: none;
+            background: #f8fafc;
+            color: #1e293b;
+            transition: .15s;
+            font-family: inherit;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: #2563eb;
+            background: white;
+            box-shadow: 0 0 0 3px #dbeafe;
+        }
+
+        .btn {
+            padding: 9px 18px;
+            border: none;
+            border-radius: 8px;
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: .15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none;
+            font-family: inherit;
+        }
+
+        .btn-primary { background: #2563eb; color: white; }
+        .btn-primary:hover { background: #1d4ed8; }
+        .btn-success { background: #16a34a; color: white; }
+        .btn-success:hover { background: #15803d; }
+        .btn-danger  { background: #dc2626; color: white; }
+        .btn-danger:hover  { background: #b91c1c; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+        /* ═══════════════ TABLE ═══════════════ */
+        .tbl-wrap { overflow-x: auto; }
+
+        table { width: 100%; border-collapse: collapse; min-width: 480px; }
+
+        th {
+            text-align: left;
+            font-size: 11px;
+            font-weight: 700;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            padding: 0 14px 10px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        td {
+            padding: 11px 14px;
+            font-size: 13px;
+            color: #374151;
+            border-bottom: 1px solid #f8fafc;
+            vertical-align: middle;
+        }
+
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #fafbff; }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 11.5px;
+            font-weight: 600;
+        }
+
+        .badge::before { content:''; width:6px; height:6px; border-radius:50%; background:currentColor; }
+
+        .badge-green  { background:#f0fdf4; color:#16a34a; }
+        .badge-yellow { background:#fefce8; color:#ca8a04; }
+        .badge-blue   { background:#eff6ff; color:#2563eb; }
+        .badge-gray   { background:#f8fafc; color:#64748b; }
+        .badge-red    { background:#fef2f2; color:#dc2626; }
+        .badge-orange { background:#fff7ed; color:#ea580c; }
+
+        /* ═══════════════ CHECKBOX ═══════════════ */
+        .check-grid { display:flex; flex-wrap:wrap; gap:10px; margin:8px 0; }
+
+        .check-item {
+            display: flex; align-items: center; gap: 7px;
+            font-size: 13px; cursor: pointer;
+        }
+
+        .check-item input[type=checkbox] {
+            width:16px; height:16px; cursor:pointer;
+            accent-color:#2563eb; padding:0; border:none;
+            background:none; box-shadow:none;
+        }
+
+        @media (max-width:900px) {
+            .stat-grid { grid-template-columns: repeat(2,1fr); }
+        }
+
+        @media (max-width:700px) {
+            .sidebar { display:none; }
+            .content { padding:16px 14px; }
+            .topbar-search { display:none; }
+        }
+    </style>
+</head>
+<body>
+<div class="layout">
+
+    <!-- ═══════════ SIDEBAR ═══════════ -->
+    <aside class="sidebar">
+
+        <a href="/dashboard" class="sidebar-logo">
+            <div class="sidebar-logo-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                    <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+                    <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+                    <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+                    <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+                </svg>
+            </div>
+            <span class="sidebar-logo-text">BlokHisob</span>
+        </a>
+
+        <div class="sidebar-section sidebar-menu">
+            <div class="sidebar-label">Asosiy</div>
+
+            <a href="/dashboard" {% if request.path=='/dashboard' %}class="active"{% endif %}>
+                <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+                    <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+                </svg>
+                Bosh sahifa
+            </a>
+
+            <a href="/ishchilar" {% if request.path=='/ishchilar' %}class="active"{% endif %}>
+                <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                    <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>
+                </svg>
+                Ishchilar
+            </a>
+
+            <a href="/ishlab-chiqarish" {% if request.path=='/ishlab-chiqarish' %}class="active"{% endif %}>
+                <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                </svg>
+                Ishlab chiqarish
+            </a>
+
+            <a href="/xom-ashyo" {% if request.path=='/xom-ashyo' %}class="active"{% endif %}>
+                <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                </svg>
+                Xom ashyo
+            </a>
+
+            <a href="/buyurtmalar" {% if request.path=='/buyurtmalar' %}class="active"{% endif %}>
+                <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                </svg>
+                Buyurtmalar
+            </a>
+
+            <a href="/reyslar" {% if request.path=='/reyslar' %}class="active"{% endif %}>
+                <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path d="M1 3h15v13H1zM16 8h4l3 3v5h-7V8z"/>
+                    <circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>
+                </svg>
+                Reyslar
+            </a>
+
+            <a href="/hisobotlar" {% if request.path=='/hisobotlar' %}class="active"{% endif %}>
+                <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                </svg>
+                Hisobotlar
+            </a>
+        </div>
+
+        <div class="sidebar-bottom">
+            <a href="#">
+                <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+                </svg>
+                Sozlamalar
+            </a>
+            <a href="/logout" class="logout">
+                <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                </svg>
+                Chiqish
+            </a>
+        </div>
+
+    </aside>
+
+    <!-- ═══════════ MAIN ═══════════ -->
+    <main class="main">
+
+        <!-- TOPBAR -->
+        <header class="topbar">
+            <div class="topbar-search">
+                <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+                </svg>
+                <input type="text" placeholder="Qidirish...">
+            </div>
+
+            <div class="topbar-right">
+                <button class="topbar-ai">
+                    <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                    </svg>
+                    AI Yordamchi
+                </button>
+
+                <div class="topbar-icon-btn">
+                    <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/>
+                    </svg>
+                </div>
+
+                <div class="topbar-icon-btn">
+                    <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                        <polyline points="22,6 12,13 2,6"/>
+                    </svg>
+                </div>
+
+                <div class="topbar-user">
+                    <div class="topbar-user-info">
+                        <div class="uname">{{ user.username }}</div>
+                        <div class="urole">{{ user.zavod_nomi }}</div>
+                    </div>
+                    <div class="topbar-avatar">{{ user.username[0]|upper }}</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- CONTENT -->
+        <div class="content">
+            {% with messages = get_flashed_messages() %}
+            {% if messages %}
+            <div class="flash-box">
+                {% for msg in messages %}
+                <div class="flash {% if 'xato' in msg.lower() or 'noto' in msg.lower() or 'kiriting' in msg.lower() or 'kerak' in msg.lower() or 'emas' in msg.lower() %}err{% else %}ok{% endif %}">
+                    {{ msg }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+</div>
+</body>
+</html>

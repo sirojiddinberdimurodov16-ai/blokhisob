@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Hisobotlar{% endblock %}
+{% block topbar_title %}Hisobotlar{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Hisobotlar</h1>
+</div>
+
+<!-- Pul beriladigan kun -->
+<div class="card">
+    <div class="card-title">Ishchilarga pul beriladigan kun</div>
+    <form method="POST" action="/hisobotlar/kun-saqlash">
+        <div class="form-row">
+            <div class="form-group">
+                <label>Hafta kuni</label>
+                <select name="weekday" style="width:180px;">
+                    {% for day in weekdays %}
+                    {% set i = loop.index0 %}
+                    <option value="{{ day }}" {% if i == pay_weekday %}selected{% endif %}>{{ day }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>&nbsp;</label>
+                <button type="submit" class="btn btn-primary">Saqlash</button>
+            </div>
+        </div>
+    </form>
+    {% if saved is none %}
+    <p style="color:#ca8a04; font-size:13px; margin-top:8px;">
+        ⚠️ Pul beriladigan kunni tanlab «Saqlash» ni bosing. Hozircha yakshanba deb hisoblanyapti.
+    </p>
+    {% endif %}
+</div>
+
+<!-- Hafta navigatsiya -->
+<div class="card">
+    <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+        <a href="/hisobotlar?end={{ end.isoformat() }}&shift=-1" class="btn btn-primary btn-sm">‹ Oldingi hafta</a>
+        <span style="font-size:16px; font-weight:700; color:#0f172a;">
+            {{ start.isoformat() }} — {{ end.isoformat() }}
+            <span style="font-size:13px; color:#64748b; font-weight:400;">({{ weekdays[end.weekday()] }})</span>
+        </span>
+        <a href="/hisobotlar?end={{ end.isoformat() }}&shift=1" class="btn btn-primary btn-sm">Keyingi hafta ›</a>
+    </div>
+</div>
+
+<!-- Jadval -->
+<div class="card">
+    <div class="card-title">Haftalik ishchi hisobi</div>
+
+    {% if not rows %}
+    <p style="color:#94a3b8; text-align:center; padding:20px; font-size:14px;">Bu hafta uchun yozuv yo'q.</p>
+    {% else %}
+    <div class="tbl-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Ishchi</th>
+                    <th>Ishlagan kun</th>
+                    <th>G'isht puli</th>
+                    <th>Yuklash puli</th>
+                    <th>Jami beriladi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in rows %}
+                <tr>
+                    <td><strong>{{ r.name }}</strong></td>
+                    <td>{{ r.days }} kun</td>
+                    <td>{{ "{:,.0f}".format(r.brick) }} so'm</td>
+                    <td>{{ "{:,.0f}".format(r.loading) }} so'm</td>
+                    <td style="font-weight:700; color:#0f172a;">{{ "{:,.0f}".format(r.total) }} so'm</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr style="background:#eff6ff;">
+                    <td style="font-weight:700; color:#1e40af;">JAMI</td>
+                    <td>—</td>
+                    <td style="font-weight:700; color:#1e40af;">{{ "{:,.0f}".format(totals.brick) }} so'm</td>
+                    <td style="font-weight:700; color:#1e40af;">{{ "{:,.0f}".format(totals.loading) }} so'm</td>
+                    <td style="font-weight:700; color:#1e40af; font-size:15px;">{{ "{:,.0f}".format(totals.total) }} so'm</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
